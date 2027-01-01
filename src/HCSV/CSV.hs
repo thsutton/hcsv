@@ -21,7 +21,8 @@ comma = 44
 
 -- | Parse a CSV records.
 recordParser :: Parser Record
-recordParser = (fieldParser `sepBy` (word8 comma)) <* (takeWhile $ inClass "\r\n")
+recordParser = (fieldParser `sepBy` word8 comma) <* endOfRecord
+  where endOfRecord = endOfInput <|> (takeWhile1 (inClass "\r\n") *> return ())
 
 -- | Parse a CSV field (quoted or unquoted).
 fieldParser :: Parser Field
@@ -32,8 +33,6 @@ unquotedField :: Parser Field
 unquotedField = takeWhile (notInClass ",\n\r\"")
 
 -- | Parse a quoted field.
--- 
--- XXX TODO: Make this suck less. See issue #1
 quotedField :: Parser Field
 quotedField = (word8 quote) *> (content) <* (word8 quote)
   where qs = word8 quote *> word8 quote
